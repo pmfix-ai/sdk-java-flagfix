@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0">
   <modelVersion>4.0.0</modelVersion>
-  <groupId>sn.pmfix</groupId>
-  <artifactId>flagfix-sdk</artifactId>
+  <groupId>com.pmfixagency</groupId>
+  <artifactId>eloko-sdk</artifactId>
   <version>0.1.0</version>
-  <name>flagfix-sdk</name>
-  <description>SDK FlagFix pour la JVM — feature flags et analytics produit</description>
+  <name>eloko-sdk</name>
+  <description>SDK Eloko pour la JVM — feature flags et analytics produit</description>
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

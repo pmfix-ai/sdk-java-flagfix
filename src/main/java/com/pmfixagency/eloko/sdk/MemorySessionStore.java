@@ -1,4 +1,4 @@
-package sn.pmfix.flagfix.sdk;
+package com.pmfixagency.eloko.sdk;
 
 public final class MemorySessionStore implements SessionStore {
     private StoredSession session;

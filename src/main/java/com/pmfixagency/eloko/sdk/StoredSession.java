@@ -1,4 +1,4 @@
-package sn.pmfix.flagfix.sdk;
+package com.pmfixagency.eloko.sdk;
 
 import java.util.List;
 import java.util.Map;

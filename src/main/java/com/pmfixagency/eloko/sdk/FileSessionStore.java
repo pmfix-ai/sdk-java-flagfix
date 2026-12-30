@@ -1,4 +1,4 @@
-package sn.pmfix.flagfix.sdk;
+package com.pmfixagency.eloko.sdk;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 

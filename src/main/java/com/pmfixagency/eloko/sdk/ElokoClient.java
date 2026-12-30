@@ -1,4 +1,4 @@
-package sn.pmfix.flagfix.sdk;
+package com.pmfixagency.eloko.sdk;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -22,13 +22,13 @@ import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Consumer;
 
 /**
- * Client JVM FlagFix. {@code mode=server} appelle evaluate-all, {@code client} evaluate-public.
+ * Client JVM Eloko. {@code mode=server} appelle evaluate-all, {@code client} evaluate-public.
  * {@code sessionStore} persiste la file et l'identité. {@code connectivity} bloque l'envoi hors ligne.
  */
-public final class FlagFixClient implements AutoCloseable {
-    static final String SDK_NAME = "flagfix-java";
+public final class ElokoClient implements AutoCloseable {
+    static final String SDK_NAME = "eloko-java";
     static final String SDK_VERSION = "0.1.0";
-    static final String SDK_HEADER = "X-FlagFix-Sdk-Key";
+    static final String SDK_HEADER = "X-Eloko-Sdk-Key";
     private static final int MAX_QUEUE = 1000;
     private static final int MAX_BATCH_BYTES = 256 * 1024;
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -72,7 +72,7 @@ public final class FlagFixClient implements AutoCloseable {
     private ScheduledExecutorService executor;
     private final List<ScheduledFuture<?>> tasks = new ArrayList<>();
 
-    private FlagFixClient(Builder builder) {
+    private ElokoClient(Builder builder) {
         if (builder.sdkKey == null || builder.sdkKey.isBlank()) {
             throw new IllegalArgumentException("sdkKey is required");
         }
@@ -107,11 +107,11 @@ public final class FlagFixClient implements AutoCloseable {
         return new Builder();
     }
 
-    public static FlagFixClient forServer(String serverKey, String apiHost) {
+    public static ElokoClient forServer(String serverKey, String apiHost) {
         return builder().sdkKey(serverKey).apiHost(apiHost).mode("server").build();
     }
 
-    public static FlagFixClient forClient(String clientKey, String apiHost) {
+    public static ElokoClient forClient(String clientKey, String apiHost) {
         return builder().sdkKey(clientKey).apiHost(apiHost).mode("client").build();
     }
 
@@ -814,7 +814,7 @@ public final class FlagFixClient implements AutoCloseable {
             return;
         }
         executor = Executors.newSingleThreadScheduledExecutor(runnable -> {
-            Thread thread = new Thread(runnable, "flagfix-sdk");
+            Thread thread = new Thread(runnable, "eloko-sdk");
             thread.setDaemon(true);
             return thread;
         });
@@ -1080,8 +1080,8 @@ public final class FlagFixClient implements AutoCloseable {
             return this;
         }
 
-        public FlagFixClient build() {
-            return new FlagFixClient(this);
+        public ElokoClient build() {
+            return new ElokoClient(this);
         }
     }
 }
