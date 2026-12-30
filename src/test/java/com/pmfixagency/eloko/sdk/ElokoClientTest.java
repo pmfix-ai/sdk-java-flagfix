@@ -1,4 +1,4 @@
-package sn.pmfix.flagfix.sdk;
+package com.pmfixagency.eloko.sdk;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class FlagFixClientTest {
+class ElokoClientTest {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String FLAGS = """
             {
@@ -33,27 +33,27 @@ class FlagFixClientTest {
 
     @Test
     void requiresKeys() {
-        assertThrows(IllegalArgumentException.class, () -> FlagFixClient.builder().apiHost("https://api.flagfix.test").build());
+        assertThrows(IllegalArgumentException.class, () -> ElokoClient.builder().apiHost("https://api.eloko.test").build());
     }
 
     @Test
     void flagsWithoutExposure() throws Exception {
         FakeTransport fake = fake();
-        FlagFixClient client = client(fake, "server", "https://api.flagfix.test", Map.of());
+        ElokoClient client = client(fake, "server", "https://api.eloko.test", Map.of());
         client.start();
         assertTrue(client.hasFeature("new_checkout"));
         assertEquals(true, client.getValue("new_checkout"));
         assertEquals("blue", client.getValue("checkout_color"));
         assertEquals(0, client.diagnostics().queueSize());
         assertTrue(fake.calls.get(0).url.contains("/api/v1/runtime/evaluate-all"));
-        assertEquals("ff_development_server-sdk.secret", fake.calls.get(0).headers.get(FlagFixClient.SDK_HEADER));
+        assertEquals("ff_development_server-sdk.secret", fake.calls.get(0).headers.get(ElokoClient.SDK_HEADER));
     }
 
     @Test
     void publicModeAndLocalIngestPort() throws Exception {
-        assertEquals("http://localhost:18081", FlagFixClient.resolveIngestHost("http://localhost:18080/", null));
+        assertEquals("http://localhost:18081", ElokoClient.resolveIngestHost("http://localhost:18080/", null));
         FakeTransport fake = fake();
-        FlagFixClient client = client(fake, "client", "http://localhost:18080/", Map.of());
+        ElokoClient client = client(fake, "client", "http://localhost:18080/", Map.of());
         client.start();
         assertTrue(fake.calls.get(0).url.endsWith("/api/v1/runtime/evaluate-public"));
         client.track("checkout_started", Map.of("productId", "p1"));
@@ -62,14 +62,14 @@ class FlagFixClientTest {
         assertEquals("http://localhost:18081/api/v1/ingest/events", ingest.url);
         JsonNode event = ingest.body.get("events").get(0);
         assertEquals("track", event.get("kind").asText());
-        assertEquals("flagfix-java", event.get("sdk").get("name").asText());
+        assertEquals("eloko-java", event.get("sdk").get("name").asText());
         assertTrue(event.get("anonymousId").asText().startsWith("$device:"));
     }
 
     @Test
     void identifyTrackAndUnchanged() throws Exception {
         FakeTransport fake = fake();
-        FlagFixClient client = client(fake, "server", "https://api.flagfix.test", Map.of());
+        ElokoClient client = client(fake, "server", "https://api.eloko.test", Map.of());
         client.start();
         assertTrue(client.identify("user_123", Map.of("plan", "pro")).queued());
         assertEquals("IDENTIFY_UNCHANGED", client.identify("user_123", Map.of("plan", "pro")).reason());
@@ -96,10 +96,10 @@ class FlagFixClientTest {
     @Test
     void experimentExposureDeduped() throws Exception {
         FakeTransport fake = fake();
-        FlagFixClient client = client(fake, "server", "https://api.flagfix.test", Map.of());
+        ElokoClient client = client(fake, "server", "https://api.eloko.test", Map.of());
         client.start();
         client.identify("user_123", Map.of());
-        FlagFixClient.ExperimentView viewed = client.getExperimentFlag("checkout_color");
+        ElokoClient.ExperimentView viewed = client.getExperimentFlag("checkout_color");
         assertEquals("blue", viewed.variant());
         assertTrue(viewed.exposure().queued());
         assertEquals("DUPLICATE_EXPOSURE", client.trackExperimentExposure("checkout_color", Map.of()).reason());
@@ -123,7 +123,7 @@ class FlagFixClientTest {
     void etagAndIngestRetry() {
         FakeTransport fake = fake();
         fake.ingestStatus = 500;
-        FlagFixClient client = client(fake, "server", "https://api.flagfix.test", Map.of());
+        ElokoClient client = client(fake, "server", "https://api.eloko.test", Map.of());
         client.start();
         client.refreshFlags();
         int seen = 0;
@@ -139,7 +139,7 @@ class FlagFixClientTest {
         assertEquals("\"v3-abc\"", second.headers.get("If-None-Match"));
         assertTrue(client.hasFeature("new_checkout"));
         client.track("checkout_started", Map.of());
-        FlagFixClient.FlushResult failed = client.flush(Duration.ofSeconds(1));
+        ElokoClient.FlushResult failed = client.flush(Duration.ofSeconds(1));
         assertEquals(1, failed.remaining());
         assertEquals("Ingest HTTP 500", client.diagnostics().lastError());
         fake.ingestStatus = 202;
@@ -151,7 +151,7 @@ class FlagFixClientTest {
     void credentialsSuspendExport() {
         FakeTransport fake = fake();
         fake.ingestStatus = 401;
-        FlagFixClient client = client(fake, "server", "https://api.flagfix.test", Map.of());
+        ElokoClient client = client(fake, "server", "https://api.eloko.test", Map.of());
         client.start();
         client.track("checkout_started", Map.of());
         client.flush(Duration.ofSeconds(1));
@@ -167,7 +167,7 @@ class FlagFixClientTest {
     @Test
     void defaultFlagWhenServerOmitsIt() {
         FakeTransport fake = fake();
-        FlagFixClient client = client(fake, "server", "https://api.flagfix.test", Map.of("beta_banner", false));
+        ElokoClient client = client(fake, "server", "https://api.eloko.test", Map.of("beta_banner", false));
         assertFalse(client.hasFeature("beta_banner"));
         client.start();
         assertFalse(client.hasFeature("beta_banner"));
@@ -178,9 +178,9 @@ class FlagFixClientTest {
     void offlineHoldsTheQueueUntilTheLinkReturns() {
         FakeTransport fake = fake();
         ManualConnectivity link = new ManualConnectivity(false);
-        FlagFixClient client = FlagFixClient.builder()
+        ElokoClient client = ElokoClient.builder()
                 .sdkKey("sdk_test_secret")
-                .apiHost("https://api.flagfix.test")
+                .apiHost("https://api.eloko.test")
                 .mode("server")
                 .flushIntervalMs(0)
                 .pollIntervalMs(0)
@@ -189,7 +189,7 @@ class FlagFixClientTest {
                 .build();
         client.start();
         assertTrue(client.track("checkout_started", Map.of()).queued());
-        FlagFixClient.FlushResult held = client.flush(Duration.ofSeconds(1));
+        ElokoClient.FlushResult held = client.flush(Duration.ofSeconds(1));
         assertEquals(0, held.flushed());
         assertEquals(1, held.remaining());
         assertTrue(fake.calls.stream().noneMatch(call -> call.url().endsWith("/events")));
@@ -200,13 +200,13 @@ class FlagFixClientTest {
 
     @Test
     void fileStorageRestoresIdentityAndPendingEvents() throws Exception {
-        java.nio.file.Path file = java.nio.file.Files.createTempFile("flagfix", ".json");
+        java.nio.file.Path file = java.nio.file.Files.createTempFile("eloko", ".json");
         java.nio.file.Files.deleteIfExists(file);
         FakeTransport fake = fake();
         fake.ingestStatus = 500;
-        FlagFixClient first = FlagFixClient.builder()
+        ElokoClient first = ElokoClient.builder()
                 .sdkKey("sdk_test_secret")
-                .apiHost("https://api.flagfix.test")
+                .apiHost("https://api.eloko.test")
                 .mode("server")
                 .flushIntervalMs(0)
                 .pollIntervalMs(0)
@@ -219,9 +219,9 @@ class FlagFixClientTest {
         assertTrue(first.flush(Duration.ofSeconds(1)).remaining() > 0);
 
         FakeTransport secondFake = fake();
-        FlagFixClient second = FlagFixClient.builder()
+        ElokoClient second = ElokoClient.builder()
                 .sdkKey("sdk_test_secret")
-                .apiHost("https://api.flagfix.test")
+                .apiHost("https://api.eloko.test")
                 .mode("server")
                 .flushIntervalMs(0)
                 .pollIntervalMs(0)
@@ -258,8 +258,8 @@ class FlagFixClientTest {
         return fake;
     }
 
-    private static FlagFixClient client(FakeTransport fake, String mode, String host, Map<String, Object> defaults) {
-        return FlagFixClient.builder()
+    private static ElokoClient client(FakeTransport fake, String mode, String host, Map<String, Object> defaults) {
+        return ElokoClient.builder()
                 .sdkKey("ff_development_server-sdk.secret")
                 .apiHost(host)
                 .mode(mode)

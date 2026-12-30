@@ -1,10 +1,10 @@
-# FlagFix pour Java
+# Eloko pour Java
 
-Client JVM des **feature flags** et de l’**analytics** FlagFix. Java 17. Jackson lit les réponses. Le transport par défaut est `java.net.http`.
+Client JVM des **feature flags** et de l’**analytics** Eloko. Java 17. Jackson lit les réponses. Le transport par défaut est `java.net.http`.
 
-Coordonnées Maven : `sn.pmfix:flagfix-sdk:0.1.0`.
+Coordonnées Maven : `sn.pmfix:eloko-sdk:0.1.0`.
 
-Pour Android, ce JAR ne convient pas (`java.net.http` est absent). Utiliser [sdk-kotlin-flagfix](https://github.com/pmfix-ai/sdk-kotlin-flagfix) et, sur un téléphone, [sdk-android-flagfix](https://github.com/pmfix-ai/sdk-android-flagfix).
+Pour Android, ce JAR ne convient pas (`java.net.http` est absent). Utiliser [sdk-kotlin-eloko](https://github.com/pmfix-ai/sdk-kotlin-flagfix) et, sur un téléphone, [sdk-android-eloko](https://github.com/pmfix-ai/sdk-android-flagfix).
 
 ## Installer
 
@@ -12,14 +12,14 @@ Le paquet n’est pas encore sur Maven Central. Cloner et installer en local :
 
 ```bash
 git clone https://github.com/pmfix-ai/sdk-java-flagfix.git
-cd sdk-java-flagfix
+cd sdk-java-eloko
 mvn install
 ```
 
 ```xml
 <dependency>
-  <groupId>sn.pmfix</groupId>
-  <artifactId>flagfix-sdk</artifactId>
+  <groupId>com.pmfixagency</groupId>
+  <artifactId>eloko-sdk</artifactId>
   <version>0.1.0</version>
 </dependency>
 ```
@@ -32,25 +32,25 @@ mvn test
 
 | Fabrique | Clé | Évaluation |
 | --- | --- | --- |
-| `FlagFixClient.forServer(serverKey, apiHost)` | server | `POST /api/v1/runtime/evaluate-all` |
-| `FlagFixClient.forClient(clientKey, apiHost)` | client | `POST /api/v1/runtime/evaluate-public` |
+| `ElokoClient.forServer(serverKey, apiHost)` | server | `POST /api/v1/runtime/evaluate-all` |
+| `ElokoClient.forClient(clientKey, apiHost)` | client | `POST /api/v1/runtime/evaluate-public` |
 
-L’en-tête est `X-FlagFix-Sdk-Key`. `apiHost` et la clé sont obligatoires.
+L’en-tête est `X-Eloko-Sdk-Key`. `apiHost` et la clé sont obligatoires.
 
 Le port `18080` envoie l’ingest vers `18081`. `Builder.ingestHost` force l’hôte.
 
 ## Démarrage
 
 ```java
-try (FlagFixClient client = FlagFixClient.forServer(
+try (ElokoClient client = ElokoClient.forServer(
         "ff_development_server-sdk.xxxx",
-        "https://api.flagfix.io")) {
+        "https://api.eloko.app")) {
     client.start();
     client.identify("user_123", Map.of("plan", "pro"));
     if (client.hasFeature("new_checkout")) {
         client.track("checkout_started", Map.of("productId", "p1"));
     }
-    FlagFixClient.ExperimentView view = client.getExperimentFlag("checkout_color", "green");
+    ElokoClient.ExperimentView view = client.getExperimentFlag("checkout_color", "green");
     client.flush(Duration.ofSeconds(5));
 }
 ```
@@ -62,9 +62,9 @@ try (FlagFixClient client = FlagFixClient.forServer(
 Le builder règle le reste :
 
 ```java
-FlagFixClient client = FlagFixClient.builder()
+ElokoClient client = ElokoClient.builder()
     .sdkKey(serverKey)
-    .apiHost("https://api.flagfix.io")
+    .apiHost("https://api.eloko.app")
     .mode("server")
     .flushIntervalMs(5_000)   // 0 coupe le timer d'envoi
     .pollIntervalMs(0)        // défaut : 30s en client, 0 en server
@@ -72,7 +72,7 @@ FlagFixClient client = FlagFixClient.builder()
     .defaultFlags(Map.of("beta_banner", false))
     .timeout(Duration.ofSeconds(10))
     .transport(monTransport)
-    .sessionStore(new FileSessionStore(Path.of("/var/lib/flagfix/session.json")))
+    .sessionStore(new FileSessionStore(Path.of("/var/lib/eloko/session.json")))
     .connectivity(new ManualConnectivity(true))
     .build();
 ```
